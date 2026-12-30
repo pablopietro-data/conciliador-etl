@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ETL do Conciliador — arquivos de adquirente e extrato bancário no BigQuery</title>
+<style>
+  :root{
+    --canvas:#eef1f6; --card:#ffffff; --line:#dde3ec; --line2:#eef1f6;
+    --ink:#101828; --ink2:#344054; --muted:#667085; --faint:#98a2b3;
+    --brand:#1f4e8c; --brand-d:#153a69; --blue:#2f6fdb; --amber:#d9880f;
+    --red:#c8443a; --purple:#6b4fa8; --teal:#0e7c6b; --slate:#98a2b3;
+    --up:#0e9f6e; --down:#c8443a;
+    --shadow:0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.04);
+    --raio:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--canvas);color:var(--ink)}
+  body{font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;
+       font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .num{font-variant-numeric:tabular-nums}
+  .wrap{max-width:1380px;margin:0 auto;padding:0 20px 36px}
+
+  .topo{background:#fff;border-bottom:1px solid var(--line)}
+  .topo .wrap{display:flex;align-items:center;justify-content:space-between;gap:20px;
+              padding-top:14px;padding-bottom:14px}
+  .marca{display:flex;align-items:center;gap:12px;min-width:0}
+  .marca .mark{width:36px;height:36px;border-radius:9px;flex:0 0 auto;
+       background:linear-gradient(135deg,#1f4e8c,#153a69);
+       display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px}
+  .marca h1{margin:0;font-size:17px;font-weight:650;letter-spacing:-.01em}
+  .marca p{margin:1px 0 0;font-size:12px;color:var(--muted)}
+  .chips{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);
+        border-radius:6px;padding:5px 9px;font-size:11.5px;color:var(--ink2);background:#fff}
+  .chip b{font-weight:600}
+  .chip .ponto{width:6px;height:6px;border-radius:50%;background:var(--brand)}
+
+  .faixa{display:grid;gap:12px;margin-top:16px}
+  .faixa.principal{grid-template-columns:repeat(5,1fr)}
+  .faixa.secundaria{grid-template-columns:repeat(4,1fr)}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--raio);
+       box-shadow:var(--shadow);padding:13px 14px 12px;min-width:0}
+  .kpi .rotulo{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+       font-weight:650;min-height:16px}
+  .kpi .valor{font-size:24px;font-weight:660;letter-spacing:-.02em;margin-top:7px;line-height:1.15}
+  .kpi.destaque .valor{font-size:27px}
+  .kpi .sub{font-size:11.5px;color:var(--muted);margin-top:4px}
+
+  .grade{display:grid;gap:12px;margin-top:12px}
+  .g2{grid-template-columns:1.4fr 1fr}
+  .g2i{grid-template-columns:1fr 1fr}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--raio);
+        box-shadow:var(--shadow);padding:14px 15px 13px;min-width:0}
+  .card .cab{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .card h2{margin:0;font-size:13.5px;font-weight:650;letter-spacing:-.005em}
+  .card .dica{margin:2px 0 0;font-size:11.5px;color:var(--muted)}
+  .card .acao{font-size:11.5px;color:var(--brand);white-space:nowrap}
+
+  .fluxo{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .etapa{border:1px solid var(--line2);border-radius:8px;padding:10px 11px;background:#fbfcfe}
+  .etapa .n{font-size:10.5px;font-weight:700;color:var(--brand);letter-spacing:.08em}
+  .etapa .t{font-size:12px;font-weight:650;margin-top:3px}
+  .etapa .v{font-size:20px;font-weight:660;margin-top:4px;letter-spacing:-.02em}
+  .etapa .d{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.35}
+
+  .grafico{position:relative;height:230px}
+  .grafico.alto{height:250px}
+
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;
+     color:var(--muted);font-weight:650;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:6px 8px;border-bottom:1px solid var(--line2);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  td.dir,th.dir{text-align:right;font-variant-numeric:tabular-nums}
+  .rolagem{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+  .selo{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:650;
+        border-radius:4px;padding:1px 6px;background:rgba(14,159,110,.12);color:#0b7a55;white-space:nowrap}
+  .selo.alerta{background:rgba(200,68,58,.11);color:#a5291f}
+  .selo.neutro{background:rgba(47,111,219,.10);color:#1f4e8c}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px}
+  .fraco{color:var(--muted)}
+
+  .rodape{margin-top:14px;font-size:11.5px;color:var(--muted);line-height:1.55}
+  .rodape b{color:var(--ink2);font-weight:650}
+
+  @media (max-width:1100px){
+    .faixa.principal{grid-template-columns:repeat(3,1fr)}
+    .faixa.secundaria{grid-template-columns:repeat(2,1fr)}
+    .g2,.g2i{grid-template-columns:1fr}
+    .fluxo{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:680px){
+    .wrap{padding:0 14px 28px}
+    .topo .wrap{flex-direction:column;align-items:flex-start;gap:10px}
+    .faixa.principal,.faixa.secundaria{grid-template-columns:repeat(2,1fr)}
+    .fluxo{grid-template-columns:1fr}
+    .kpi .valor{font-size:21px}
+    .kpi.destaque .valor{font-size:23px}
+    .grafico{height:200px}
+  }
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="wrap">
+    <div class="marca">
+      <div class="mark">ETL</div>
+      <div>
+        <h1>ETL do Conciliador</h1>
+        <p>Extrato de adquirente e extrato bancário no esquema canônico, prontos para o BigQuery</p>
+      </div>
+    </div>
+    <div class="chips">
+      <span class="chip"><span class="ponto"></span>Base sintética</span>
+      <span class="chip">Período <b id="chip-periodo"></b></span>
+      <span class="chip">Seed <b>20261230</b></span>
+      <span class="chip">Rodado em <b id="chip-gerado"></b></span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="faixa principal" id="kpis-principal"></section>
+  <section class="faixa secundaria" id="kpis-secundaria"></section>
+
+  <div class="grade">
+    <div class="card">
+      <div class="cab">
+        <div><h2>O caminho do arquivo</h2>
+        <p class="dica">do arquivo cru até a tabela que o Conciliador consulta</p></div>
+      </div>
+      <div class="fluxo" id="fluxo"></div>
+    </div>
+  </div>
+
+  <div class="grade g2">
+    <div class="card">
+      <div class="cab">
+        <div><h2>Linhas por layout</h2>
+        <p class="dica">o que cada formato trouxe e quanto ficou de fora</p></div>
+      </div>
+      <div class="grafico"><canvas id="grafico-layouts"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="cab">
+        <div><h2>Vendas por modalidade</h2>
+        <p class="dica">capturadas no extrato de cada adquirente</p></div>
+      </div>
+      <div class="grafico"><canvas id="grafico-modalidades"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grade g2i">
+    <div class="card">
+      <div class="cab">
+        <div><h2>Líquido e taxa por adquirente</h2>
+        <p class="dica">o que sobra para o lojista e o que fica na taxa</p></div>
+      </div>
+      <div class="grafico"><canvas id="grafico-adquirentes"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="cab">
+        <div><h2>Carga</h2><p class="dica" id="dica-carga"></p></div>
+      </div>
+      <div class="rolagem"><table id="tabela-carga"></table></div>
+    </div>
+  </div>
+
+  <div class="grade">
+    <div class="card">
+      <div class="cab">
+        <div><h2>Checagens de qualidade</h2>
+        <p class="dica">cada regra roda sobre o esquema canônico, não sobre o arquivo</p></div>
+        <span class="acao" id="acao-checagens"></span>
+      </div>
+      <div class="rolagem"><table id="tabela-checagens"></table></div>
+    </div>
+  </div>
+
+  <div class="grade">
+    <div class="card">
+      <div class="cab">
+        <div><h2>Defeitos plantados de propósito</h2>
+        <p class="dica">o gerador sabe o que sujou; "pego por" mostra qual regra encontrou</p></div>
+        <span class="acao" id="acao-defeitos"></span>
+      </div>
+      <div class="rolagem"><table id="tabela-defeitos"></table></div>
+    </div>
+  </div>
+
+  <div class="grade g2i">
+    <div class="card">
+      <div class="cab">
+        <div><h2>Layouts ingeridos</h2><p class="dica">formato, volume e rejeição</p></div>
+      </div>
+      <div class="rolagem"><table id="tabela-layouts"></table></div>
+    </div>
+    <div class="card">
+      <div class="cab">
+        <div><h2>Linhas rejeitadas</h2><p class="dica">o que não entrou, com o motivo</p></div>
+      </div>
+      <div class="rolagem"><table id="tabela-rejeicoes"></table></div>
+    </div>
+  </div>
+
+  <p class="rodape" id="rodape"></p>
+</main>
+<script src="assets/chart.umd.min.js"></script>
+<script>
+const D = {"gerado_em": "30/12/2026 10:19", "periodo": {"inicio": "2026-10-01", "fim": "2026-11-30"}, "kpis": {"arquivos": 1068, "linhas": 5730, "vendas": 804, "liquidacoes": 1087, "taxas": 744, "rejeicoes": 5, "duplicados": 2, "registros_canonicos": 2635, "defeitos_total": 15, "defeitos_detectados": 15, "checagens": 13, "checagens_falha": 12, "volume_bytes": 1798020, "tabelas": 5, "periodo": {"inicio": "2026-10-01", "fim": "2026-11-30"}}, "fluxo": [{"etapa": "1", "titulo": "Arquivos brutos", "valor": "1068", "detalhe": "4 layouts, um arquivo por dia e por estabelecimento"}, {"etapa": "2", "titulo": "Parsers por layout", "valor": "5730", "detalhe": "linhas lidas, cada uma no layout que o arquivo declara"}, {"etapa": "3", "titulo": "Esquema canônico", "valor": "2635", "detalhe": "venda, liquidação e taxa com a mesma cara, venha de onde vier"}, {"etapa": "4", "titulo": "BigQuery", "valor": "5", "detalhe": "tabelas carregadas e prontas para o Conciliador ler"}], "layouts": [{"layout": "cielo", "nome": "Cielo 015", "descricao": "captura (03) e liquidação (04), posição fixa", "arquivos": 456, "linhas": 2581, "vendas": 626, "liquidacoes": 417, "taxas": 626, "rejeicoes": 2}, {"layout": "cnab240", "nome": "CNAB 240", "descricao": "extrato de conta corrente, segmento E", "arquivos": 156, "linhas": 1178, "vendas": 0, "liquidacoes": 552, "taxas": 0, "rejeicoes": 3}, {"layout": "rede_eevd", "nome": "Rede EEVD", "descricao": "vendas no débito, separado por vírgula", "arquivos": 186, "linhas": 1042, "vendas": 179, "liquidacoes": 0, "taxas": 0, "rejeicoes": 0}, {"layout": "rede_eefi", "nome": "Rede EEFI", "descricao": "extrato financeiro, posição fixa", "arquivos": 270, "linhas": 929, "vendas": 0, "liquidacoes": 118, "taxas": 119, "rejeicoes": 0}], "modalidades": [{"modalidade": "cartao_debito", "vendas": 354, "bruto": 424928.18, "liquido": 417966.17}, {"modalidade": "cartao_credito", "vendas": 173, "bruto": 216059.75, "liquido": 208735.32}, {"modalidade": "cartao_parcelado", "vendas": 165, "bruto": 198576.16, "liquido": 189660.05}, {"modalidade": "pix", "vendas": 112, "bruto": 138187.07, "liquido": 136542.62}], "adquirentes": [{"adquirente": "Cielo", "vendas": 625, "bruto": 772195.37, "taxa": 21373.04, "liquido": 750822.33}, {"adquirente": "Rede", "vendas": 179, "bruto": 205555.79, "taxa": 3473.96, "liquido": 202081.83}], "checks": [{"id": "trailer_contagem", "titulo": "Contagem do trailer", "descricao": "O total de registros que o trailer declara bate com o que o parser leu.", "status": "falha", "total": 3, "exemplos": [{"arquivo": "cielo03_1234567890_20261016.txt", "layout": "cielo", "declarado": 3, "lido": 2, "chave": "cielo03_1234567890_20261016.txt"}, {"arquivo": "cnab240_237_20261016.ret", "layout": "cnab240", "declarado": 5, "lido": 4, "chave": "cnab240_237_20261016.ret"}, {"arquivo": "cnab240_341_20261016.ret", "layout": "cnab240", "declarado": 5, "lido": 4, "chave": "cnab240_341_20261016.ret"}], "chaves": ["cielo03_1234567890_20261016.txt", "cnab240_237_20261016.ret", "cnab240_341_20261016.ret"]}, {"id": "trailer_valor", "titulo": "Valor do trailer", "descricao": "A soma dos valores do trailer bate com a soma dos registros de detalhe.", "status": "falha", "total": 3, "exemplos": [{"arquivo": "cielo03_1234567891_20261031.txt", "layout": "cielo", "declarado": "1947.91", "calculado": "1006.57", "chave": "cielo03_1234567891_20261031.txt"}, {"arquivo": "cnab240_237_20261016.ret", "layout": "cnab240", "declarado": "4050.91", "calculado": "3097.01", "chave": "cnab240_237_20261016.ret"}, {"arquivo": "cnab240_341_20261016.ret", "layout": "cnab240", "declarado": "4922.85", "calculado": "3981.67", "chave": "cnab240_341_20261016.ret"}], "chaves": ["cielo03_1234567891_20261031.txt", "cnab240_237_20261016.ret", "cnab240_341_20261016.ret"]}, {"id": "saldo_encadeado", "titulo": "Saldo encadeado do extrato", "descricao": "O saldo inicial de cada dia é o saldo final do dia anterior.", "status": "falha", "total": 2, "exemplos": [{"conta": "000000012345", "data": "2026-10-16", "saldo_inicial": "176238.53", "saldo_final_anterior": "175238.53", "chave": "2026-10-16"}, {"conta": "000000056789", "data": "2026-10-16", "saldo_inicial": "226808.64", "saldo_final_anterior": "225808.64", "chave": "2026-10-16"}], "chaves": ["2026-10-16"]}, {"id": "mdr_contrato", "titulo": "MDR aplicado x contrato", "descricao": "A taxa descontada em cada resumo é a taxa contratada por modalidade.", "status": "falha", "total": 1, "exemplos": [{"arquivo": "rede_eefi_12345678_20261022.txt", "adquirente": "Rede", "modalidade": "cartao_debito", "aplicado": "2.190%", "contrato": "1.690%", "chave": "1000183"}], "chaves": ["1000183"]}, {"id": "liquido_bruto", "titulo": "Líquido = bruto - taxa", "descricao": "Em toda venda, o líquido é o bruto menos a taxa, centavo a centavo.", "status": "ok", "total": 0, "exemplos": [], "chaves": []}, {"id": "venda_sem_liquidacao", "titulo": "Venda sem liquidação", "descricao": "Todo lote capturado no extrato do adquirente tem um crédito correspondente.", "status": "falha", "total": 2, "exemplos": [{"arquivo": "cielo03_1234567892_20261028.txt", "nsu": "107458", "lote": "1000244", "adquirente": "Cielo", "valor": 717.42, "chave": "1000244"}, {"arquivo": "cielo03_1234567892_20261028.txt", "nsu": "107477", "lote": "1000244", "adquirente": "Cielo", "valor": 1961.24, "chave": "1000244"}], "chaves": ["1000244"]}, {"id": "liquidacao_orfa", "titulo": "Liquidação sem venda", "descricao": "Todo crédito de adquirente no extrato tem um lote capturado por trás.", "status": "falha", "total": 1, "exemplos": [{"arquivo": "cnab240_341_20261021.ret", "documento": "LIQ9999999", "valor": 4875.3, "historico": "CREDITO REDE", "chave": "9999999"}], "chaves": ["9999999"]}, {"id": "valor_liquidado", "titulo": "Valor do lote x valor creditado", "descricao": "O que o adquirente diz que pagou é o que caiu na conta.", "status": "falha", "total": 2, "exemplos": [{"lote": "1000107", "adquirente": "2321.70", "banco": "1509.10", "chave": "1000107"}, {"lote": "1000146", "adquirente": "991.03", "banco": "991.01", "chave": "1000146"}], "chaves": ["1000107", "1000146"]}, {"id": "data_fora_periodo", "titulo": "Data fora do período do arquivo", "descricao": "Nenhuma venda tem data muito distante do movimento do arquivo.", "status": "falha", "total": 1, "exemplos": [{"arquivo": "rede_eevd_12345678_20261017.csv", "nsu": "104604", "data_venda": "2026-12-15", "data_arquivo": "2026-10-17", "chave": "104604"}], "chaves": ["104604"]}, {"id": "pix_com_bandeira", "titulo": "Pix com bandeira", "descricao": "Pix não tem bandeira; campo preenchido é erro de origem.", "status": "falha", "total": 1, "exemplos": [{"arquivo": "cielo03_1234567890_20261101.txt", "nsu": "108723", "bandeira": "Visa", "chave": "108723"}], "chaves": ["108723"]}, {"id": "chargeback_repasse", "titulo": "Chargeback descontado do repasse", "descricao": "Ajuste a débito que o adquirente abateu dentro do crédito do lote, em vez de cobrar à parte.", "status": "falha", "total": 1, "exemplos": [{"arquivo": "rede_eefi_12345680_20261014.txt", "lote": "1000107", "motivo": "CHARGEBACK", "valor": 812.6, "credito_do_lote": "2321.70", "chave": "1000107"}], "chaves": ["1000107"]}, {"id": "duplicidade", "titulo": "Duplicidade descartada", "descricao": "Registro repetido no reprocessamento entra uma vez só.", "status": "falha", "total": 2, "exemplos": [{"arquivo": "cielo03_1234567890_20261020.txt", "linha": 3, "tabela": "vendas", "chave": "105624"}, {"arquivo": "cielo03_1234567890_20261020.txt", "linha": 3, "tabela": "taxas", "chave": "1000177"}], "chaves": ["1000177", "105624"]}, {"id": "rejeicoes", "titulo": "Linhas rejeitadas", "descricao": "Linha que não cabe no layout vai para a fila de rejeição, com motivo.", "status": "falha", "total": 5, "exemplos": [{"arquivo": "cielo03_1234567891_20261021.txt", "linha": 2, "motivo": "tipo de registro desconhecido: 'X'", "chave": "cielo03_1234567891_20261021.txt"}, {"arquivo": "cielo03_1234567891_20261031.txt", "linha": 2, "motivo": "valor inválido em 262-274: '1A23400000000'", "chave": "cielo03_1234567891_20261031.txt"}, {"arquivo": "cnab240_237_20261016.ret", "linha": 3, "motivo": "registro com 235 posições, o padrão pede 240", "chave": "cnab240_237_20261016.ret"}, {"arquivo": "cnab240_341_20261016.ret", "linha": 3, "motivo": "registro com 235 posições, o padrão pede 240", "chave": "cnab240_341_20261016.ret"}, {"arquivo": "cnab240_341_20261109.ret", "linha": 1, "motivo": "caractere de controle ou fora do ASCII no registro", "chave": "cnab240_341_20261109.ret"}], "chaves": ["cielo03_1234567891_20261021.txt", "cielo03_1234567891_20261031.txt", "cnab240_237_20261016.ret", "cnab240_341_20261016.ret", "cnab240_341_20261109.ret"]}], "defeitos": [{"tipo": "MDR_ACIMA_CONTRATO", "chave": "1000183", "detalhe": "MDR 2.19% contra 1,69% do contrato", "esperado": "qualidade", "onde": "lote", "detectado": true, "checagens": ["mdr_contrato"]}, {"tipo": "VENDA_SEM_LIQUIDACAO", "chave": "1000244", "detalhe": "lote capturado no CIELO03 e ausente do CIELO04 e do extrato bancário", "esperado": "qualidade", "onde": "lote", "detectado": true, "checagens": ["venda_sem_liquidacao"]}, {"tipo": "VALOR_LIQUIDO_DIVERGENTE", "chave": "1000146", "detalhe": "lote de R$ 991.03 creditado com R$ 0,02 a menos", "esperado": "qualidade", "onde": "lote", "detectado": true, "checagens": ["valor_liquidado"]}, {"tipo": "CHARGEBACK_NO_REPASSE", "chave": "1000107", "detalhe": "chargeback de R$ 812.60 descontado dentro do crédito do lote", "esperado": "qualidade", "onde": "lote", "detectado": true, "checagens": ["valor_liquidado", "chargeback_repasse"]}, {"tipo": "NSU_DUPLICADO", "chave": "105624", "detalhe": "mesmo NSU reapresentado no CIELO03 como reprocessamento", "esperado": "dedupe", "onde": "venda", "detectado": true, "checagens": ["duplicidade"]}, {"tipo": "DATA_FORA_DO_PERIODO", "chave": "104604", "detalhe": "venda datada de 2026-12-15 dentro do arquivo de 2026-10-17", "esperado": "qualidade", "onde": "venda", "detectado": true, "checagens": ["data_fora_periodo"]}, {"tipo": "PIX_COM_BANDEIRA", "chave": "108723", "detalhe": "Pix com bandeira Visa no registro E do CIELO03", "esperado": "qualidade", "onde": "venda", "detectado": true, "checagens": ["pix_com_bandeira"]}, {"tipo": "LIQUIDACAO_SEM_VENDA", "chave": "9999999", "detalhe": "crédito de R$ 4.875,30 no extrato sem lote correspondente no adquirente", "esperado": "qualidade", "onde": "lancamento", "detectado": true, "checagens": ["liquidacao_orfa"]}, {"tipo": "SALDO_ENCADEADO_QUEBRADO", "chave": "2026-10-16", "detalhe": "saldo inicial do dia não fecha com o saldo final do dia anterior", "esperado": "qualidade", "onde": "conta", "detectado": true, "checagens": ["saldo_encadeado"]}, {"tipo": "LINHA_TRUNCADA", "chave": "cnab240_341_20261016.ret", "detalhe": "registro de detalhe com 235 posições em vez de 240", "esperado": "rejeicao", "onde": "cnab240", "detectado": true, "checagens": ["rejeicoes"]}, {"tipo": "LINHA_TRUNCADA", "chave": "cnab240_237_20261016.ret", "detalhe": "registro de detalhe com 235 posições em vez de 240", "esperado": "rejeicao", "onde": "cnab240", "detectado": true, "checagens": ["rejeicoes"]}, {"tipo": "VALOR_NAO_NUMERICO", "chave": "cielo03_1234567891_20261031.txt", "detalhe": "valor bruto com letra no lugar de dígito (posições 262-274)", "esperado": "rejeicao", "onde": "cielo03", "detectado": true, "checagens": ["rejeicoes"]}, {"tipo": "REGISTRO_DESCONHECIDO", "chave": "cielo03_1234567891_20261021.txt", "detalhe": "linha com tipo de registro X, que não existe no layout 015", "esperado": "rejeicao", "onde": "cielo03", "detectado": true, "checagens": ["rejeicoes"]}, {"tipo": "TRAILER_CONTAGEM_ERRADA", "chave": "cielo03_1234567890_20261016.txt", "detalhe": "trailer declara um registro a mais do que o arquivo tem", "esperado": "qualidade", "onde": "cielo03", "detectado": true, "checagens": ["trailer_contagem"]}, {"tipo": "CARACTERE_INVALIDO", "chave": "cnab240_341_20261109.ret", "detalhe": "caractere de controle no nome da empresa do CNAB (byte 0x07)", "esperado": "rejeicao", "onde": "cnab240", "detectado": true, "checagens": ["rejeicoes"]}], "rejeicoes": [{"arquivo": "cielo03_1234567891_20261021.txt", "linha": 2, "motivo": "tipo de registro desconhecido: 'X'", "tipo_registro": "X"}, {"arquivo": "cielo03_1234567891_20261031.txt", "linha": 2, "motivo": "valor inválido em 262-274: '1A23400000000'", "tipo_registro": "E"}, {"arquivo": "cnab240_237_20261016.ret", "linha": 3, "motivo": "registro com 235 posições, o padrão pede 240", "tipo_registro": "3"}, {"arquivo": "cnab240_341_20261016.ret", "linha": 3, "motivo": "registro com 235 posições, o padrão pede 240", "tipo_registro": "3"}, {"arquivo": "cnab240_341_20261109.ret", "linha": 1, "motivo": "caractere de controle ou fora do ASCII no registro", "tipo_registro": "0"}], "carga": [{"tabela": "vendas", "registros": 804, "bytes": 514751, "colunas": 27, "problemas": [], "particao": "data_venda", "cluster": ["adquirente", "modalidade"]}, {"tabela": "liquidacoes", "registros": 1087, "bytes": 536843, "colunas": 20, "problemas": [], "particao": "data_lancamento", "cluster": ["fonte", "banco"]}, {"tabela": "taxas", "registros": 744, "bytes": 314719, "colunas": 18, "problemas": [], "particao": "data_referencia", "cluster": ["adquirente", "tipo"]}, {"tabela": "arquivos", "registros": 1068, "bytes": 430081, "colunas": 15, "problemas": [], "particao": "data_referencia", "cluster": ["layout"]}, {"tabela": "rejeicoes", "registros": 5, "bytes": 1626, "colunas": 7, "problemas": [], "particao": null, "cluster": ["layout"]}], "modo_carga": "local", "projeto": "conciliador-etl", "dataset": "conciliador_etl", "valores": {"bruto": 977751.16, "taxa": 24847.0, "liquido": 952904.16, "creditos_banco": 970006.2, "debitos_banco": 7979.4, "creditos_adquirente": 949115.9, "diferenca": -20890.3, "divergencia": 812.62, "lotes_divergentes": 2}};
+const brl = v => (v || 0).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL', maximumFractionDigits: 2});
+const num = v => (v || 0).toLocaleString('pt-BR');
+const mb = v => ((v || 0) / 1048576).toFixed(1).replace('.', ',') + ' MB';
+const cor = {marca: '#1f4e8c', azul: '#2f6fdb', vermelho: '#c8443a', verde: '#0e7c6b',
+             ambar: '#d9880f', roxo: '#6b4fa8', cinza: '#98a2b3'};
+
+const kpi = (rotulo, valor, sub, destaque) =>
+  `<div class="kpi${destaque ? ' destaque' : ''}">
+     <div class="rotulo">${rotulo}</div>
+     <div class="valor num">${valor}</div>
+     <div class="sub">${sub}</div>
+   </div>`;
+
+document.getElementById('chip-periodo').textContent =
+  D.periodo && D.periodo.inicio ? `${D.periodo.inicio} a ${D.periodo.fim}` : '—';
+document.getElementById('chip-gerado').textContent = D.gerado_em;
+
+document.getElementById('kpis-principal').innerHTML = [
+  kpi('Arquivos lidos', num(D.kpis.arquivos), `${D.layouts.length} layouts, um arquivo por dia e por estabelecimento`),
+  kpi('Linhas lidas', num(D.kpis.linhas), `${num(D.kpis.rejeicoes)} rejeitadas, ${num(D.kpis.duplicados)} duplicadas`),
+  kpi('Registros canônicos', num(D.kpis.registros_canonicos), `${num(D.kpis.vendas)} vendas, ${num(D.kpis.liquidacoes)} liquidações, ${num(D.kpis.taxas)} taxas`),
+  kpi('Defeitos encontrados', `${D.kpis.defeitos_detectados}/${D.kpis.defeitos_total}`,
+      `${D.kpis.checagens} checagens, ${D.kpis.checagens_falha} acusando`, true),
+  kpi('Volume carregado', mb(D.kpis.volume_bytes), `${D.kpis.tabelas} tabelas no ${D.modo_carga === 'local' ? 'modo local' : 'BigQuery'}`)
+].join('');
+
+document.getElementById('kpis-secundaria').innerHTML = [
+  kpi('Vendas brutas', brl(D.valores.bruto), `${num(D.kpis.vendas)} vendas capturadas`),
+  kpi('Taxas cobradas', brl(D.valores.taxa), `${(D.valores.bruto ? D.valores.taxa / D.valores.bruto * 100 : 0).toFixed(2).replace('.', ',')}% do bruto`),
+  kpi('Creditado no banco', brl(D.valores.creditos_banco), `saídas de ${brl(D.valores.debitos_banco)}`),
+  kpi('Divergência por lote', brl(D.valores.divergencia),
+      `${num(D.valores.lotes_divergentes)} lotes em que o banco não recebeu o que o adquirente disse`)
+].join('');
+
+document.getElementById('fluxo').innerHTML = D.fluxo.map(e => `
+  <div class="etapa">
+    <div class="n">ETAPA ${e.etapa}</div>
+    <div class="t">${e.titulo}</div>
+    <div class="v num">${num(e.valor)}</div>
+    <div class="d">${e.detalhe}</div>
+  </div>`).join('');
+
+const tabela = (id, cabecalho, linhas) => {
+  document.getElementById(id).innerHTML =
+    '<thead><tr>' + cabecalho.map(c => `<th class="${c.dir ? 'dir' : ''}">${c.titulo}</th>`).join('') +
+    '</tr></thead><tbody>' + linhas.map(l => '<tr>' + l.map((c, i) =>
+      `<td class="${cabecalho[i].dir ? 'dir' : ''}">${c}</td>`).join('') + '</tr>').join('') + '</tbody>';
+};
+
+tabela('tabela-carga', [{titulo: 'Tabela'}, {titulo: 'Registros', dir: 1}, {titulo: 'Tamanho', dir: 1}, {titulo: 'Partição'}],
+  D.carga.map(t => [`<span class="mono">${t.tabela}</span>`, num(t.registros), mb(t.bytes),
+    t.particao ? `<span class="mono">${t.particao}</span>` : '<span class="fraco">—</span>']));
+
+document.getElementById('dica-carga').textContent =
+  D.modo_carga === 'local'
+    ? `${D.projeto}.${D.dataset} · NDJSON validado contra o esquema, com os comandos bq load prontos`
+    : `${D.projeto}.${D.dataset} · carga executada no BigQuery`;
+
+tabela('tabela-checagens', [{titulo: 'Checagem'}, {titulo: 'O que verifica'}, {titulo: 'Achados', dir: 1}, {titulo: 'Status'}],
+  D.checks.map(c => [
+    `<b>${c.titulo}</b><div class="fraco mono">${c.id}</div>`,
+    c.descricao,
+    num(c.total),
+    c.status === 'ok' ? '<span class="selo">ok</span>' : '<span class="selo alerta">acusou</span>'
+  ]));
+document.getElementById('acao-checagens').textContent =
+  `${D.checks.filter(c => c.status === 'ok').length} de ${D.checks.length} sem achado`;
+
+tabela('tabela-defeitos', [{titulo: 'Defeito'}, {titulo: 'Chave'}, {titulo: 'Detalhe'}, {titulo: 'Pego por'}, {titulo: 'Status'}],
+  D.defeitos.map(d => [
+    `<span class="mono">${d.tipo}</span>`,
+    `<span class="mono">${d.chave}</span>`,
+    d.detalhe,
+    d.checagens && d.checagens.length ? d.checagens.map(c => `<span class="selo neutro">${c}</span>`).join(' ') : '<span class="fraco">—</span>',
+    d.detectado ? '<span class="selo">encontrado</span>' : '<span class="selo alerta">passou</span>'
+  ]));
+document.getElementById('acao-defeitos').textContent =
+  `${D.kpis.defeitos_detectados} de ${D.kpis.defeitos_total} encontrados`;
+
+tabela('tabela-layouts', [{titulo: 'Layout'}, {titulo: 'O que traz'}, {titulo: 'Arquivos', dir: 1}, {titulo: 'Linhas', dir: 1}, {titulo: 'Rejeições', dir: 1}],
+  D.layouts.map(l => [`<b>${l.nome}</b>`, l.descricao, num(l.arquivos), num(l.linhas), num(l.rejeicoes)]));
+
+tabela('tabela-rejeicoes', [{titulo: 'Arquivo'}, {titulo: 'Linha', dir: 1}, {titulo: 'Motivo'}],
+  D.rejeicoes.length
+    ? D.rejeicoes.map(r => [`<span class="mono">${r.arquivo}</span>`, num(r.linha), r.motivo])
+    : [['<span class="fraco">nenhuma linha rejeitada</span>', '', '']]);
+
+document.getElementById('rodape').innerHTML =
+  `<b>Como isso roda:</b> <span class="mono">python src/gerar_arquivos.py</span> escreve os arquivos nos layouts, ` +
+  `<span class="mono">python src/ingerir.py</span> lê cada layout e grava o esquema canônico, ` +
+  `<span class="mono">python src/checar_qualidade.py</span> roda as regras e ` +
+  `<span class="mono">python src/carregar_bigquery.py</span> valida e prepara a carga. ` +
+  `Os números desta página vêm da execução com a base sintética (seed 20261230): vendas, taxas, liquidações e saldos são inventados por script, ` +
+  `nos formatos reais da Rede, da Cielo e do CNAB 240. Os 15 defeitos foram plantados de propósito para mostrar que a ingestão os encontra; ` +
+  `rodando com <span class="mono">--sem-defeitos</span>, as 13 checagens passam sem achado. ` +
+  `Nada aqui é dado de cliente real.`;
+
+if (typeof Chart !== 'undefined') {
+  Chart.defaults.font.family = '"Segoe UI",-apple-system,Roboto,Helvetica,Arial,sans-serif';
+  Chart.defaults.font.size = 11;
+  Chart.defaults.color = '#344054';
+
+  new Chart(document.getElementById('grafico-layouts'), {
+    type: 'bar',
+    data: {
+      labels: D.layouts.map(l => l.nome),
+      datasets: [
+        {label: 'Linhas lidas', data: D.layouts.map(l => l.linhas), backgroundColor: cor.marca, borderRadius: 4}
+      ]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: {display: false},
+        tooltip: {callbacks: {afterLabel: (ctx) => {
+          const l = D.layouts[ctx.dataIndex];
+          return `${num(l.arquivos)} arquivos, ${num(l.rejeicoes)} linhas rejeitadas`;
+        }}}
+      },
+      scales: {
+        x: {beginAtZero: true, grid: {color: '#eef1f6'}, ticks: {precision: 0}},
+        y: {grid: {display: false}}
+      }
+    }
+  });
+
+  new Chart(document.getElementById('grafico-modalidades'), {
+    type: 'bar',
+    data: {
+      labels: D.modalidades.map(m => m.modalidade.replace('cartao_', '')),
+      datasets: [{label: 'Vendas', data: D.modalidades.map(m => m.vendas), backgroundColor: cor.azul, borderRadius: 4}]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: {display: false},
+        tooltip: {callbacks: {afterLabel: (ctx) => brl(D.modalidades[ctx.dataIndex].liquido) + ' líquido'}}
+      },
+      scales: {
+        x: {grid: {display: false}},
+        y: {beginAtZero: true, grid: {color: '#eef1f6'}, ticks: {precision: 0}}
+      }
+    }
+  });
+
+  new Chart(document.getElementById('grafico-adquirentes'), {
+    type: 'bar',
+    data: {
+      labels: D.adquirentes.map(a => a.adquirente),
+      datasets: [
+        {label: 'Líquido', data: D.adquirentes.map(a => a.liquido), backgroundColor: cor.verde, borderRadius: 3, stack: 's'},
+        {label: 'Taxa', data: D.adquirentes.map(a => a.taxa), backgroundColor: cor.ambar, borderRadius: 3, stack: 's'}
+      ]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: {position: 'bottom', labels: {boxWidth: 10, boxHeight: 10}},
+        tooltip: {callbacks: {label: (ctx) => ctx.dataset.label + ': ' + brl(ctx.parsed.x)}}
+      },
+      scales: {
+        x: {beginAtZero: true, stacked: true, grid: {color: '#eef1f6'},
+            ticks: {callback: (v) => 'R$ ' + (v / 1000).toFixed(0) + 'k'}},
+        y: {stacked: true, grid: {display: false}}
+      }
+    }
+  });
+}
+</script>
+</body>
+</html>

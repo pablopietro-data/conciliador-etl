@@ -1,0 +1,334 @@
+{
+  "resumo": {
+    "checks": 13,
+    "ok": 1,
+    "falha": 12
+  },
+  "checks": [
+    {
+      "id": "trailer_contagem",
+      "titulo": "Contagem do trailer",
+      "descricao": "O total de registros que o trailer declara bate com o que o parser leu.",
+      "status": "falha",
+      "total": 3,
+      "exemplos": [
+        {
+          "arquivo": "cielo03_1234567890_20261016.txt",
+          "layout": "cielo",
+          "declarado": 3,
+          "lido": 2,
+          "chave": "cielo03_1234567890_20261016.txt"
+        },
+        {
+          "arquivo": "cnab240_237_20261016.ret",
+          "layout": "cnab240",
+          "declarado": 5,
+          "lido": 4,
+          "chave": "cnab240_237_20261016.ret"
+        },
+        {
+          "arquivo": "cnab240_341_20261016.ret",
+          "layout": "cnab240",
+          "declarado": 5,
+          "lido": 4,
+          "chave": "cnab240_341_20261016.ret"
+        }
+      ],
+      "chaves": [
+        "cielo03_1234567890_20261016.txt",
+        "cnab240_237_20261016.ret",
+        "cnab240_341_20261016.ret"
+      ]
+    },
+    {
+      "id": "trailer_valor",
+      "titulo": "Valor do trailer",
+      "descricao": "A soma dos valores do trailer bate com a soma dos registros de detalhe.",
+      "status": "falha",
+      "total": 3,
+      "exemplos": [
+        {
+          "arquivo": "cielo03_1234567891_20261031.txt",
+          "layout": "cielo",
+          "declarado": "1947.91",
+          "calculado": "1006.57",
+          "chave": "cielo03_1234567891_20261031.txt"
+        },
+        {
+          "arquivo": "cnab240_237_20261016.ret",
+          "layout": "cnab240",
+          "declarado": "4050.91",
+          "calculado": "3097.01",
+          "chave": "cnab240_237_20261016.ret"
+        },
+        {
+          "arquivo": "cnab240_341_20261016.ret",
+          "layout": "cnab240",
+          "declarado": "4922.85",
+          "calculado": "3981.67",
+          "chave": "cnab240_341_20261016.ret"
+        }
+      ],
+      "chaves": [
+        "cielo03_1234567891_20261031.txt",
+        "cnab240_237_20261016.ret",
+        "cnab240_341_20261016.ret"
+      ]
+    },
+    {
+      "id": "saldo_encadeado",
+      "titulo": "Saldo encadeado do extrato",
+      "descricao": "O saldo inicial de cada dia é o saldo final do dia anterior.",
+      "status": "falha",
+      "total": 2,
+      "exemplos": [
+        {
+          "conta": "000000012345",
+          "data": "2026-10-16",
+          "saldo_inicial": "176238.53",
+          "saldo_final_anterior": "175238.53",
+          "chave": "2026-10-16"
+        },
+        {
+          "conta": "000000056789",
+          "data": "2026-10-16",
+          "saldo_inicial": "226808.64",
+          "saldo_final_anterior": "225808.64",
+          "chave": "2026-10-16"
+        }
+      ],
+      "chaves": [
+        "2026-10-16"
+      ]
+    },
+    {
+      "id": "mdr_contrato",
+      "titulo": "MDR aplicado x contrato",
+      "descricao": "A taxa descontada em cada resumo é a taxa contratada por modalidade.",
+      "status": "falha",
+      "total": 1,
+      "exemplos": [
+        {
+          "arquivo": "rede_eefi_12345678_20261022.txt",
+          "adquirente": "Rede",
+          "modalidade": "cartao_debito",
+          "aplicado": "2.190%",
+          "contrato": "1.690%",
+          "chave": "1000183"
+        }
+      ],
+      "chaves": [
+        "1000183"
+      ]
+    },
+    {
+      "id": "liquido_bruto",
+      "titulo": "Líquido = bruto - taxa",
+      "descricao": "Em toda venda, o líquido é o bruto menos a taxa, centavo a centavo.",
+      "status": "ok",
+      "total": 0,
+      "exemplos": [],
+      "chaves": []
+    },
+    {
+      "id": "venda_sem_liquidacao",
+      "titulo": "Venda sem liquidação",
+      "descricao": "Todo lote capturado no extrato do adquirente tem um crédito correspondente.",
+      "status": "falha",
+      "total": 2,
+      "exemplos": [
+        {
+          "arquivo": "cielo03_1234567892_20261028.txt",
+          "nsu": "107458",
+          "lote": "1000244",
+          "adquirente": "Cielo",
+          "valor": 717.42,
+          "chave": "1000244"
+        },
+        {
+          "arquivo": "cielo03_1234567892_20261028.txt",
+          "nsu": "107477",
+          "lote": "1000244",
+          "adquirente": "Cielo",
+          "valor": 1961.24,
+          "chave": "1000244"
+        }
+      ],
+      "chaves": [
+        "1000244"
+      ]
+    },
+    {
+      "id": "liquidacao_orfa",
+      "titulo": "Liquidação sem venda",
+      "descricao": "Todo crédito de adquirente no extrato tem um lote capturado por trás.",
+      "status": "falha",
+      "total": 1,
+      "exemplos": [
+        {
+          "arquivo": "cnab240_341_20261021.ret",
+          "documento": "LIQ9999999",
+          "valor": 4875.3,
+          "historico": "CREDITO REDE",
+          "chave": "9999999"
+        }
+      ],
+      "chaves": [
+        "9999999"
+      ]
+    },
+    {
+      "id": "valor_liquidado",
+      "titulo": "Valor do lote x valor creditado",
+      "descricao": "O que o adquirente diz que pagou é o que caiu na conta.",
+      "status": "falha",
+      "total": 2,
+      "exemplos": [
+        {
+          "lote": "1000107",
+          "adquirente": "2321.70",
+          "banco": "1509.10",
+          "chave": "1000107"
+        },
+        {
+          "lote": "1000146",
+          "adquirente": "991.03",
+          "banco": "991.01",
+          "chave": "1000146"
+        }
+      ],
+      "chaves": [
+        "1000107",
+        "1000146"
+      ]
+    },
+    {
+      "id": "data_fora_periodo",
+      "titulo": "Data fora do período do arquivo",
+      "descricao": "Nenhuma venda tem data muito distante do movimento do arquivo.",
+      "status": "falha",
+      "total": 1,
+      "exemplos": [
+        {
+          "arquivo": "rede_eevd_12345678_20261017.csv",
+          "nsu": "104604",
+          "data_venda": "2026-12-15",
+          "data_arquivo": "2026-10-17",
+          "chave": "104604"
+        }
+      ],
+      "chaves": [
+        "104604"
+      ]
+    },
+    {
+      "id": "pix_com_bandeira",
+      "titulo": "Pix com bandeira",
+      "descricao": "Pix não tem bandeira; campo preenchido é erro de origem.",
+      "status": "falha",
+      "total": 1,
+      "exemplos": [
+        {
+          "arquivo": "cielo03_1234567890_20261101.txt",
+          "nsu": "108723",
+          "bandeira": "Visa",
+          "chave": "108723"
+        }
+      ],
+      "chaves": [
+        "108723"
+      ]
+    },
+    {
+      "id": "chargeback_repasse",
+      "titulo": "Chargeback descontado do repasse",
+      "descricao": "Ajuste a débito que o adquirente abateu dentro do crédito do lote, em vez de cobrar à parte.",
+      "status": "falha",
+      "total": 1,
+      "exemplos": [
+        {
+          "arquivo": "rede_eefi_12345680_20261014.txt",
+          "lote": "1000107",
+          "motivo": "CHARGEBACK",
+          "valor": 812.6,
+          "credito_do_lote": "2321.70",
+          "chave": "1000107"
+        }
+      ],
+      "chaves": [
+        "1000107"
+      ]
+    },
+    {
+      "id": "duplicidade",
+      "titulo": "Duplicidade descartada",
+      "descricao": "Registro repetido no reprocessamento entra uma vez só.",
+      "status": "falha",
+      "total": 2,
+      "exemplos": [
+        {
+          "arquivo": "cielo03_1234567890_20261020.txt",
+          "linha": 3,
+          "tabela": "vendas",
+          "chave": "105624"
+        },
+        {
+          "arquivo": "cielo03_1234567890_20261020.txt",
+          "linha": 3,
+          "tabela": "taxas",
+          "chave": "1000177"
+        }
+      ],
+      "chaves": [
+        "1000177",
+        "105624"
+      ]
+    },
+    {
+      "id": "rejeicoes",
+      "titulo": "Linhas rejeitadas",
+      "descricao": "Linha que não cabe no layout vai para a fila de rejeição, com motivo.",
+      "status": "falha",
+      "total": 5,
+      "exemplos": [
+        {
+          "arquivo": "cielo03_1234567891_20261021.txt",
+          "linha": 2,
+          "motivo": "tipo de registro desconhecido: 'X'",
+          "chave": "cielo03_1234567891_20261021.txt"
+        },
+        {
+          "arquivo": "cielo03_1234567891_20261031.txt",
+          "linha": 2,
+          "motivo": "valor inválido em 262-274: '1A23400000000'",
+          "chave": "cielo03_1234567891_20261031.txt"
+        },
+        {
+          "arquivo": "cnab240_237_20261016.ret",
+          "linha": 3,
+          "motivo": "registro com 235 posições, o padrão pede 240",
+          "chave": "cnab240_237_20261016.ret"
+        },
+        {
+          "arquivo": "cnab240_341_20261016.ret",
+          "linha": 3,
+          "motivo": "registro com 235 posições, o padrão pede 240",
+          "chave": "cnab240_341_20261016.ret"
+        },
+        {
+          "arquivo": "cnab240_341_20261109.ret",
+          "linha": 1,
+          "motivo": "caractere de controle ou fora do ASCII no registro",
+          "chave": "cnab240_341_20261109.ret"
+        }
+      ],
+      "chaves": [
+        "cielo03_1234567891_20261021.txt",
+        "cielo03_1234567891_20261031.txt",
+        "cnab240_237_20261016.ret",
+        "cnab240_341_20261016.ret",
+        "cnab240_341_20261109.ret"
+      ]
+    }
+  ]
+}

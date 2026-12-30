@@ -1,0 +1,62 @@
+{
+  "modo": "local",
+  "projeto": "conciliador-etl",
+  "dataset": "conciliador_etl",
+  "tabelas": {
+    "vendas": {
+      "registros": 804,
+      "bytes": 514751,
+      "colunas": 27,
+      "problemas": [],
+      "particao": "data_venda",
+      "cluster": [
+        "adquirente",
+        "modalidade"
+      ]
+    },
+    "liquidacoes": {
+      "registros": 1087,
+      "bytes": 536843,
+      "colunas": 20,
+      "problemas": [],
+      "particao": "data_lancamento",
+      "cluster": [
+        "fonte",
+        "banco"
+      ]
+    },
+    "taxas": {
+      "registros": 744,
+      "bytes": 314719,
+      "colunas": 18,
+      "problemas": [],
+      "particao": "data_referencia",
+      "cluster": [
+        "adquirente",
+        "tipo"
+      ]
+    },
+    "arquivos": {
+      "registros": 1068,
+      "bytes": 430081,
+      "colunas": 15,
+      "problemas": [],
+      "particao": "data_referencia",
+      "cluster": [
+        "layout"
+      ]
+    },
+    "rejeicoes": {
+      "registros": 5,
+      "bytes": 1626,
+      "colunas": 7,
+      "problemas": [],
+      "particao": null,
+      "cluster": [
+        "layout"
+      ]
+    }
+  },
+  "total_registros": 3708,
+  "total_bytes": 1798020
+}

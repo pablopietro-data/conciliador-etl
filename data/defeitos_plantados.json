@@ -1,0 +1,107 @@
+{
+  "seed": 20261230,
+  "periodo": {
+    "inicio": "2026-10-01",
+    "fim": "2026-10-03"
+  },
+  "defeitos": [
+    {
+      "tipo": "MDR_ACIMA_CONTRATO",
+      "chave": "1000002",
+      "detalhe": "MDR 2.19% contra 1,69% do contrato",
+      "esperado": "qualidade",
+      "onde": "lote"
+    },
+    {
+      "tipo": "VENDA_SEM_LIQUIDACAO",
+      "chave": "1000020",
+      "detalhe": "lote capturado no CIELO03 e ausente do CIELO04 e do extrato bancário",
+      "esperado": "qualidade",
+      "onde": "lote"
+    },
+    {
+      "tipo": "VALOR_LIQUIDO_DIVERGENTE",
+      "chave": "1000002",
+      "detalhe": "lote de R$ 2574.61 creditado com R$ 0,02 a menos",
+      "esperado": "qualidade",
+      "onde": "lote"
+    },
+    {
+      "tipo": "CHARGEBACK_NO_REPASSE",
+      "chave": "1000001",
+      "detalhe": "chargeback de R$ 731.71 descontado dentro do crédito do lote",
+      "esperado": "qualidade",
+      "onde": "lote"
+    },
+    {
+      "tipo": "NSU_DUPLICADO",
+      "chave": "100398",
+      "detalhe": "mesmo NSU reapresentado no CIELO03 como reprocessamento",
+      "esperado": "dedupe",
+      "onde": "venda"
+    },
+    {
+      "tipo": "DATA_FORA_DO_PERIODO",
+      "chave": "100486",
+      "detalhe": "venda datada de 2026-10-18 dentro do arquivo de 2026-10-02",
+      "esperado": "qualidade",
+      "onde": "venda"
+    },
+    {
+      "tipo": "PIX_COM_BANDEIRA",
+      "chave": "100604",
+      "detalhe": "Pix com bandeira Visa no registro E do CIELO03",
+      "esperado": "qualidade",
+      "onde": "venda"
+    },
+    {
+      "tipo": "LIQUIDACAO_SEM_VENDA",
+      "chave": "9999999",
+      "detalhe": "crédito de R$ 4.875,30 no extrato sem lote correspondente no adquirente",
+      "esperado": "qualidade",
+      "onde": "lancamento"
+    },
+    {
+      "tipo": "SALDO_ENCADEADO_QUEBRADO",
+      "chave": "2026-10-16",
+      "detalhe": "saldo inicial do dia não fecha com o saldo final do dia anterior",
+      "esperado": "qualidade",
+      "onde": "conta"
+    },
+    {
+      "tipo": "ARQUIVO_SEM_MOVIMENTO",
+      "chave": "cnab240_341_20261011.ret",
+      "detalhe": "extrato do dia sai só com header e trailer, sem lançamento",
+      "esperado": "tratado",
+      "onde": "cnab240"
+    },
+    {
+      "tipo": "VALOR_NAO_NUMERICO",
+      "chave": "cielo03_1234567891_20261002.txt",
+      "detalhe": "valor bruto com letra no lugar de dígito (posições 262-274)",
+      "esperado": "rejeicao",
+      "onde": "cielo03"
+    },
+    {
+      "tipo": "REGISTRO_DESCONHECIDO",
+      "chave": "cielo03_1234567890_20261002.txt",
+      "detalhe": "linha com tipo de registro X, que não existe no layout 015",
+      "esperado": "rejeicao",
+      "onde": "cielo03"
+    },
+    {
+      "tipo": "TRAILER_CONTAGEM_ERRADA",
+      "chave": "cielo03_1234567892_20261001.txt",
+      "detalhe": "trailer declara um registro a mais do que o arquivo tem",
+      "esperado": "qualidade",
+      "onde": "cielo03"
+    },
+    {
+      "tipo": "CARACTERE_INVALIDO",
+      "chave": "cnab240_237_20261005.ret",
+      "detalhe": "caractere de controle no nome da empresa do CNAB (byte 0x07)",
+      "esperado": "rejeicao",
+      "onde": "cnab240"
+    }
+  ]
+}

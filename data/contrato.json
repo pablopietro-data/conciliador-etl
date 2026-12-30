@@ -1,0 +1,25 @@
+{
+  "seed": 20261230,
+  "periodo": {"inicio": "2026-10-01", "fim": "2026-11-30"},
+  "lojas": [
+    {"nome": "LOJA CENTRO", "cnpj": "12345678000110", "rede_pv": "12345678", "cielo_ec": "1234567890"},
+    {"nome": "LOJA SHOPPING", "cnpj": "12345678000201", "rede_pv": "12345679", "cielo_ec": "1234567891"},
+    {"nome": "LOJA ONLINE", "cnpj": "12345678000392", "rede_pv": "12345680", "cielo_ec": "1234567892"}
+  ],
+  "adquirentes": {
+    "Rede": {
+      "mdr": {"pix": 0.0129, "cartao_debito": 0.0169, "cartao_credito": 0.0349, "cartao_parcelado": 0.0469},
+      "prazo": {"pix": 0, "cartao_debito": 1, "cartao_credito": 30, "cartao_parcelado": 30},
+      "banco": "341", "agencia": "1234", "conta": "0056789", "digito": "0"
+    },
+    "Cielo": {
+      "mdr": {"pix": 0.0119, "cartao_debito": 0.0159, "cartao_credito": 0.0339, "cartao_parcelado": 0.0449},
+      "prazo": {"pix": 1, "cartao_debito": 2, "cartao_credito": 30, "cartao_parcelado": 30},
+      "banco": "237", "agencia": "0456", "conta": "0012345", "digito": "7"
+    }
+  },
+  "contas": [
+    {"banco": "341", "nome": "Itau", "agencia": "1234", "conta": "0056789", "digito": "0", "saldo_inicial": "184320.55"},
+    {"banco": "237", "nome": "Bradesco", "agencia": "0456", "conta": "0012345", "digito": "7", "saldo_inicial": "92110.40"}
+  ]
+}

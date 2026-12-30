@@ -1,0 +1,22 @@
+{
+  "periodo": {
+    "inicio": "2026-10-01",
+    "fim": "2026-11-30"
+  },
+  "arquivos": 1062,
+  "vendas": 804,
+  "lotes": 536,
+  "lancamentos": 554,
+  "valor_bruto": "976642.46",
+  "valor_taxa": "24844.83",
+  "valor_liquido": "951797.63",
+  "lancamentos_credito": "971901.28",
+  "lancamentos_debito": "7979.40",
+  "por_layout": {
+    "cnab240": 156,
+    "rede_eevd": 183,
+    "cielo03": 183,
+    "rede_eefi": 270,
+    "cielo04": 270
+  }
+}

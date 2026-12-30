@@ -1,0 +1,70 @@
+{
+  "dataset": "conciliador_etl",
+  "tabelas": {
+    "vendas": {
+      "descricao": "Uma linha por venda capturada no extrato do adquirente.",
+      "particao": "data_venda",
+      "cluster": ["adquirente", "modalidade"],
+      "campos": [
+        ["fonte", "STRING"], ["layout", "STRING"], ["arquivo", "STRING"], ["linha", "INT64"],
+        ["adquirente", "STRING"], ["estabelecimento", "STRING"], ["pv", "STRING"],
+        ["nsu", "STRING"], ["autorizacao", "STRING"], ["tid", "STRING"],
+        ["cartao_final", "STRING"], ["bin_cartao", "STRING"],
+        ["data_venda", "DATE"], ["hora_venda", "STRING"], ["data_prevista", "DATE"],
+        ["data_liquidacao", "DATE"], ["modalidade", "STRING"], ["parcelas", "INT64"],
+        ["bandeira", "STRING"], ["valor_bruto", "NUMERIC"], ["valor_taxa", "NUMERIC"],
+        ["valor_liquido", "NUMERIC"], ["taxa_pct", "NUMERIC"], ["status", "STRING"],
+        ["resumo", "STRING"], ["lote", "STRING"], ["chave", "STRING"]
+      ]
+    },
+    "liquidacoes": {
+      "descricao": "Crédito e débito de adquirente e de banco, no mesmo formato.",
+      "particao": "data_lancamento",
+      "cluster": ["fonte", "banco"],
+      "campos": [
+        ["fonte", "STRING"], ["layout", "STRING"], ["arquivo", "STRING"], ["linha", "INT64"],
+        ["adquirente", "STRING"], ["banco", "STRING"], ["agencia", "STRING"], ["conta", "STRING"],
+        ["estabelecimento", "STRING"], ["pv", "STRING"], ["documento", "STRING"],
+        ["resumo", "STRING"], ["data_lancamento", "DATE"], ["data_movimento", "DATE"],
+        ["valor", "NUMERIC"], ["tipo", "STRING"], ["historico", "STRING"],
+        ["nsu_ref", "STRING"], ["saldo_apos", "NUMERIC"], ["chave", "STRING"]
+      ]
+    },
+    "taxas": {
+      "descricao": "MDR, tarifa, chargeback e ajuste lançados pelo adquirente.",
+      "particao": "data_referencia",
+      "cluster": ["adquirente", "tipo"],
+      "campos": [
+        ["fonte", "STRING"], ["layout", "STRING"], ["arquivo", "STRING"], ["linha", "INT64"],
+        ["adquirente", "STRING"], ["estabelecimento", "STRING"], ["pv", "STRING"],
+        ["modalidade", "STRING"], ["bandeira", "STRING"], ["tipo", "STRING"],
+        ["data_referencia", "DATE"], ["valor", "NUMERIC"], ["pct", "NUMERIC"],
+        ["base", "NUMERIC"], ["motivo", "STRING"], ["nsu_ref", "STRING"],
+        ["resumo", "STRING"], ["chave", "STRING"]
+      ]
+    },
+    "arquivos": {
+      "descricao": "Controle de ingestão: um registro por arquivo lido.",
+      "particao": "data_referencia",
+      "cluster": ["layout"],
+      "campos": [
+        ["arquivo", "STRING"], ["layout", "STRING"], ["adquirente", "STRING"],
+        ["banco", "STRING"], ["conta", "STRING"], ["data_referencia", "DATE"],
+        ["bytes", "INT64"], ["linhas", "INT64"], ["registros_declarados", "INT64"],
+        ["registros_detalhe", "INT64"], ["valor_declarado", "NUMERIC"],
+        ["saldo_inicial", "NUMERIC"], ["saldo_final", "NUMERIC"],
+        ["hash_sha256", "STRING"], ["status", "STRING"]
+      ]
+    },
+    "rejeicoes": {
+      "descricao": "Linha que não entrou: arquivo, linha, motivo e o conteúdo cru.",
+      "particao": null,
+      "cluster": ["layout"],
+      "campos": [
+        ["arquivo", "STRING"], ["layout", "STRING"], ["linha", "INT64"],
+        ["tipo_registro", "STRING"], ["motivo", "STRING"], ["conteudo", "STRING"],
+        ["chave", "STRING"]
+      ]
+    }
+  }
+}

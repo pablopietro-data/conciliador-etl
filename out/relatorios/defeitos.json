@@ -1,0 +1,173 @@
+{
+  "total": 15,
+  "detectados": 15,
+  "nao_detectados": [],
+  "itens": [
+    {
+      "tipo": "MDR_ACIMA_CONTRATO",
+      "chave": "1000183",
+      "detalhe": "MDR 2.19% contra 1,69% do contrato",
+      "esperado": "qualidade",
+      "onde": "lote",
+      "detectado": true,
+      "checagens": [
+        "mdr_contrato"
+      ]
+    },
+    {
+      "tipo": "VENDA_SEM_LIQUIDACAO",
+      "chave": "1000244",
+      "detalhe": "lote capturado no CIELO03 e ausente do CIELO04 e do extrato bancário",
+      "esperado": "qualidade",
+      "onde": "lote",
+      "detectado": true,
+      "checagens": [
+        "venda_sem_liquidacao"
+      ]
+    },
+    {
+      "tipo": "VALOR_LIQUIDO_DIVERGENTE",
+      "chave": "1000146",
+      "detalhe": "lote de R$ 991.03 creditado com R$ 0,02 a menos",
+      "esperado": "qualidade",
+      "onde": "lote",
+      "detectado": true,
+      "checagens": [
+        "valor_liquidado"
+      ]
+    },
+    {
+      "tipo": "CHARGEBACK_NO_REPASSE",
+      "chave": "1000107",
+      "detalhe": "chargeback de R$ 812.60 descontado dentro do crédito do lote",
+      "esperado": "qualidade",
+      "onde": "lote",
+      "detectado": true,
+      "checagens": [
+        "valor_liquidado",
+        "chargeback_repasse"
+      ]
+    },
+    {
+      "tipo": "NSU_DUPLICADO",
+      "chave": "105624",
+      "detalhe": "mesmo NSU reapresentado no CIELO03 como reprocessamento",
+      "esperado": "dedupe",
+      "onde": "venda",
+      "detectado": true,
+      "checagens": [
+        "duplicidade"
+      ]
+    },
+    {
+      "tipo": "DATA_FORA_DO_PERIODO",
+      "chave": "104604",
+      "detalhe": "venda datada de 2026-12-15 dentro do arquivo de 2026-10-17",
+      "esperado": "qualidade",
+      "onde": "venda",
+      "detectado": true,
+      "checagens": [
+        "data_fora_periodo"
+      ]
+    },
+    {
+      "tipo": "PIX_COM_BANDEIRA",
+      "chave": "108723",
+      "detalhe": "Pix com bandeira Visa no registro E do CIELO03",
+      "esperado": "qualidade",
+      "onde": "venda",
+      "detectado": true,
+      "checagens": [
+        "pix_com_bandeira"
+      ]
+    },
+    {
+      "tipo": "LIQUIDACAO_SEM_VENDA",
+      "chave": "9999999",
+      "detalhe": "crédito de R$ 4.875,30 no extrato sem lote correspondente no adquirente",
+      "esperado": "qualidade",
+      "onde": "lancamento",
+      "detectado": true,
+      "checagens": [
+        "liquidacao_orfa"
+      ]
+    },
+    {
+      "tipo": "SALDO_ENCADEADO_QUEBRADO",
+      "chave": "2026-10-16",
+      "detalhe": "saldo inicial do dia não fecha com o saldo final do dia anterior",
+      "esperado": "qualidade",
+      "onde": "conta",
+      "detectado": true,
+      "checagens": [
+        "saldo_encadeado"
+      ]
+    },
+    {
+      "tipo": "LINHA_TRUNCADA",
+      "chave": "cnab240_341_20261016.ret",
+      "detalhe": "registro de detalhe com 235 posições em vez de 240",
+      "esperado": "rejeicao",
+      "onde": "cnab240",
+      "detectado": true,
+      "checagens": [
+        "rejeicoes"
+      ]
+    },
+    {
+      "tipo": "LINHA_TRUNCADA",
+      "chave": "cnab240_237_20261016.ret",
+      "detalhe": "registro de detalhe com 235 posições em vez de 240",
+      "esperado": "rejeicao",
+      "onde": "cnab240",
+      "detectado": true,
+      "checagens": [
+        "rejeicoes"
+      ]
+    },
+    {
+      "tipo": "VALOR_NAO_NUMERICO",
+      "chave": "cielo03_1234567891_20261031.txt",
+      "detalhe": "valor bruto com letra no lugar de dígito (posições 262-274)",
+      "esperado": "rejeicao",
+      "onde": "cielo03",
+      "detectado": true,
+      "checagens": [
+        "rejeicoes"
+      ]
+    },
+    {
+      "tipo": "REGISTRO_DESCONHECIDO",
+      "chave": "cielo03_1234567891_20261021.txt",
+      "detalhe": "linha com tipo de registro X, que não existe no layout 015",
+      "esperado": "rejeicao",
+      "onde": "cielo03",
+      "detectado": true,
+      "checagens": [
+        "rejeicoes"
+      ]
+    },
+    {
+      "tipo": "TRAILER_CONTAGEM_ERRADA",
+      "chave": "cielo03_1234567890_20261016.txt",
+      "detalhe": "trailer declara um registro a mais do que o arquivo tem",
+      "esperado": "qualidade",
+      "onde": "cielo03",
+      "detectado": true,
+      "checagens": [
+        "trailer_contagem"
+      ]
+    },
+    {
+      "tipo": "CARACTERE_INVALIDO",
+      "chave": "cnab240_341_20261109.ret",
+      "detalhe": "caractere de controle no nome da empresa do CNAB (byte 0x07)",
+      "esperado": "rejeicao",
+      "onde": "cnab240",
+      "detectado": true,
+      "checagens": [
+        "rejeicoes"
+      ]
+    }
+  ]
+}

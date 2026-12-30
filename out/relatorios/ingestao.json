@@ -1,0 +1,62 @@
+{
+  "arquivos_lidos": 1068,
+  "arquivos_ingeridos": 1068,
+  "linhas_lidas": 5730,
+  "vendas": 804,
+  "liquidacoes": 1087,
+  "taxas": 744,
+  "rejeicoes": 5,
+  "duplicados": 2,
+  "por_layout": {
+    "cielo": {
+      "arquivos": 456,
+      "linhas": 2581,
+      "vendas": 626,
+      "liquidacoes": 417,
+      "taxas": 626,
+      "rejeicoes": 2
+    },
+    "cnab240": {
+      "arquivos": 156,
+      "linhas": 1178,
+      "vendas": 0,
+      "liquidacoes": 552,
+      "taxas": 0,
+      "rejeicoes": 3
+    },
+    "rede_eefi": {
+      "arquivos": 270,
+      "linhas": 929,
+      "vendas": 0,
+      "liquidacoes": 118,
+      "taxas": 119,
+      "rejeicoes": 0
+    },
+    "rede_eevd": {
+      "arquivos": 186,
+      "linhas": 1042,
+      "vendas": 179,
+      "liquidacoes": 0,
+      "taxas": 0,
+      "rejeicoes": 0
+    }
+  },
+  "duplicados_detalhe": [
+    {
+      "tabela": "vendas",
+      "chave": "09b7d133e34a0204e53f",
+      "referencia": "105624",
+      "arquivo": "cielo03_1234567890_20261020.txt",
+      "linha": 3,
+      "layout": "cielo"
+    },
+    {
+      "tabela": "taxas",
+      "chave": "f78967fd8d8d4c46e8a4",
+      "referencia": "1000177",
+      "arquivo": "cielo03_1234567890_20261020.txt",
+      "linha": 3,
+      "layout": "cielo"
+    }
+  ]
+}

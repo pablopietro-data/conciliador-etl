@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ETL do Conciliador — arquivos de adquirente e extrato bancário no BigQuery</title>
+<style>
+  :root{
+    --canvas:#eef1f6; --card:#ffffff; --line:#dde3ec; --line2:#eef1f6;
+    --ink:#101828; --ink2:#344054; --muted:#667085; --faint:#98a2b3;
+    --brand:#1f4e8c; --brand-d:#153a69; --blue:#2f6fdb; --amber:#d9880f;
+    --red:#c8443a; --purple:#6b4fa8; --teal:#0e7c6b; --slate:#98a2b3;
+    --up:#0e9f6e; --down:#c8443a;
+    --shadow:0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.04);
+    --raio:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--canvas);color:var(--ink)}
+  body{font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;
+       font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .num{font-variant-numeric:tabular-nums}
+  .wrap{max-width:1380px;margin:0 auto;padding:0 20px 36px}
+
+  .topo{background:#fff;border-bottom:1px solid var(--line)}
+  .topo .wrap{display:flex;align-items:center;justify-content:space-between;gap:20px;
+              padding-top:14px;padding-bottom:14px}
+  .marca{display:flex;align-items:center;gap:12px;min-width:0}
+  .marca .mark{width:36px;height:36px;border-radius:9px;flex:0 0 auto;
+       background:linear-gradient(135deg,#1f4e8c,#153a69);
+       display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px}
+  .marca h1{margin:0;font-size:17px;font-weight:650;letter-spacing:-.01em}
+  .marca p{margin:1px 0 0;font-size:12px;color:var(--muted)}
+  .chips{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);
+        border-radius:6px;padding:5px 9px;font-size:11.5px;color:var(--ink2);background:#fff}
+  .chip b{font-weight:600}
+  .chip .ponto{width:6px;height:6px;border-radius:50%;background:var(--brand)}
+
+  .faixa{display:grid;gap:12px;margin-top:16px}
+  .faixa.principal{grid-template-columns:repeat(5,1fr)}
+  .faixa.secundaria{grid-template-columns:repeat(4,1fr)}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--raio);
+       box-shadow:var(--shadow);padding:13px 14px 12px;min-width:0}
+  .kpi .rotulo{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+       font-weight:650;min-height:16px}
+  .kpi .valor{font-size:24px;font-weight:660;letter-spacing:-.02em;margin-top:7px;line-height:1.15}
+  .kpi.destaque .valor{font-size:27px}
+  .kpi .sub{font-size:11.5px;color:var(--muted);margin-top:4px}
+
+  .grade{display:grid;gap:12px;margin-top:12px}
+  .g2{grid-template-columns:1.4fr 1fr}
+  .g2i{grid-template-columns:1fr 1fr}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--raio);
+        box-shadow:var(--shadow);padding:14px 15px 13px;min-width:0}
+  .card .cab{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .card h2{margin:0;font-size:13.5px;font-weight:650;letter-spacing:-.005em}
+  .card .dica{margin:2px 0 0;font-size:11.5px;color:var(--muted)}
+  .card .acao{font-size:11.5px;color:var(--brand);white-space:nowrap}
+
+  .fluxo{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .etapa{border:1px solid var(--line2);border-radius:8px;padding:10px 11px;background:#fbfcfe}
+  .etapa .n{font-size:10.5px;font-weight:700;color:var(--brand);letter-spacing:.08em}
+  .etapa .t{font-size:12px;font-weight:650;margin-top:3px}
+  .etapa .v{font-size:20px;font-weight:660;margin-top:4px;letter-spacing:-.02em}
+  .etapa .d{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.35}
+
+  .grafico{position:relative;height:230px}
+  .grafico.alto{height:250px}
+
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;
+     color:var(--muted);font-weight:650;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:6px 8px;border-bottom:1px solid var(--line2);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  td.dir,th.dir{text-align:right;font-variant-numeric:tabular-nums}
+  .rolagem{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+  .selo{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:650;
+        border-radius:4px;padding:1px 6px;background:rgba(14,159,110,.12);color:#0b7a55;white-space:nowrap}
+  .selo.alerta{background:rgba(200,68,58,.11);color:#a5291f}
+  .selo.neutro{background:rgba(47,111,219,.10);color:#1f4e8c}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px}
+  .fraco{color:var(--muted)}
+
+  .rodape{margin-top:14px;font-size:11.5px;color:var(--muted);line-height:1.55}
+  .rodape b{color:var(--ink2);font-weight:650}
+
+  @media (max-width:1100px){
+    .faixa.principal{grid-template-columns:repeat(3,1fr)}
+    .faixa.secundaria{grid-template-columns:repeat(2,1fr)}
+    .g2,.g2i{grid-template-columns:1fr}
+    .fluxo{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:680px){
+    .wrap{padding:0 14px 28px}
+    .topo .wrap{flex-direction:column;align-items:flex-start;gap:10px}
+    .faixa.principal,.faixa.secundaria{grid-template-columns:repeat(2,1fr)}
+    .fluxo{grid-template-columns:1fr}
+    .kpi .valor{font-size:21px}
+    .kpi.destaque .valor{font-size:23px}
+    .grafico{height:200px}
+  }
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="wrap">
+    <div class="marca">
+      <div class="mark">ETL</div>
+      <div>
+        <h1>ETL do Conciliador</h1>
+        <p>Extrato de adquirente e extrato bancário no esquema canônico, prontos para o BigQuery</p>
+      </div>
+    </div>
+    <div class="chips">
+      <span class="chip"><span class="ponto"></span>Base sintética</span>
+      <span class="chip">Período <b id="chip-periodo"></b></span>
+      <span class="chip">Seed <b>20261230</b></span>
+      <span class="chip">Rodado em <b id="chip-gerado"></b></span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="faixa principal" id="kpis-principal"></section>
+  <section class="faixa secundaria" id="kpis-secundaria"></section>
+
+  <div class="grade">
+    <div class="card">
+      <div class="cab">
+        <div><h2>O caminho do arquivo</h2>
+        <p class="dica">do arquivo cru até a tabela que o Conciliador consulta</p></div>
+      </div>
+      <div class="fluxo" id="fluxo"></div>
+    </div>
+  </div>
+
+  <div class="grade g2">
+    <div class="card">
+      <div class="cab">
+        <div><h2>Linhas por layout</h2>
+        <p class="dica">o que cada formato trouxe e quanto ficou de fora</p></div>
+      </div>
+      <div class="grafico"><canvas id="grafico-layouts"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="cab">
+        <div><h2>Vendas por modalidade</h2>
+        <p class="dica">capturadas no extrato de cada adquirente</p></div>
+      </div>
+      <div class="grafico"><canvas id="grafico-modalidades"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grade g2i">
+    <div class="card">
+      <div class="cab">
+        <div><h2>Líquido e taxa por adquirente</h2>
+        <p class="dica">o que sobra para o lojista e o que fica na taxa</p></div>
+      </div>
+      <div class="grafico"><canvas id="grafico-adquirentes"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="cab">
+        <div><h2>Carga</h2><p class="dica" id="dica-carga"></p></div>
+      </div>
+      <div class="rolagem"><table id="tabela-carga"></table></div>
+    </div>
+  </div>
+
+  <div class="grade">
+    <div class="card">
+      <div class="cab">
+        <div><h2>Checagens de qualidade</h2>
+        <p class="dica">cada regra roda sobre o esquema canônico, não sobre o arquivo</p></div>
+        <span class="acao" id="acao-checagens"></span>
+      </div>
+      <div class="rolagem"><table id="tabela-checagens"></table></div>
+    </div>
+  </div>
+
+  <div class="grade">
+    <div class="card">
+      <div class="cab">
+        <div><h2>Defeitos plantados de propósito</h2>
+        <p class="dica">o gerador sabe o que sujou; "pego por" mostra qual regra encontrou</p></div>
+        <span class="acao" id="acao-defeitos"></span>
+      </div>
+      <div class="rolagem"><table id="tabela-defeitos"></table></div>
+    </div>
+  </div>
+
+  <div class="grade g2i">
+    <div class="card">
+      <div class="cab">
+        <div><h2>Layouts ingeridos</h2><p class="dica">formato, volume e rejeição</p></div>
+      </div>
+      <div class="rolagem"><table id="tabela-layouts"></table></div>
+    </div>
+    <div class="card">
+      <div class="cab">
+        <div><h2>Linhas rejeitadas</h2><p class="dica">o que não entrou, com o motivo</p></div>
+      </div>
+      <div class="rolagem"><table id="tabela-rejeicoes"></table></div>
+    </div>
+  </div>
+
+  <p class="rodape" id="rodape"></p>
+</main>
+<script src="assets/chart.umd.min.js"></script>
+<script>
+const D = /*__DADOS__*/;
+const brl = v => (v || 0).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL', maximumFractionDigits: 2});
+const num = v => (v || 0).toLocaleString('pt-BR');
+const mb = v => ((v || 0) / 1048576).toFixed(1).replace('.', ',') + ' MB';
+const cor = {marca: '#1f4e8c', azul: '#2f6fdb', vermelho: '#c8443a', verde: '#0e7c6b',
+             ambar: '#d9880f', roxo: '#6b4fa8', cinza: '#98a2b3'};
+
+const kpi = (rotulo, valor, sub, destaque) =>
+  `<div class="kpi${destaque ? ' destaque' : ''}">
+     <div class="rotulo">${rotulo}</div>
+     <div class="valor num">${valor}</div>
+     <div class="sub">${sub}</div>
+   </div>`;
+
+document.getElementById('chip-periodo').textContent =
+  D.periodo && D.periodo.inicio ? `${D.periodo.inicio} a ${D.periodo.fim}` : '—';
+document.getElementById('chip-gerado').textContent = D.gerado_em;
+
+document.getElementById('kpis-principal').innerHTML = [
+  kpi('Arquivos lidos', num(D.kpis.arquivos), `${D.layouts.length} layouts, um arquivo por dia e por estabelecimento`),
+  kpi('Linhas lidas', num(D.kpis.linhas), `${num(D.kpis.rejeicoes)} rejeitadas, ${num(D.kpis.duplicados)} duplicadas`),
+  kpi('Registros canônicos', num(D.kpis.registros_canonicos), `${num(D.kpis.vendas)} vendas, ${num(D.kpis.liquidacoes)} liquidações, ${num(D.kpis.taxas)} taxas`),
+  kpi('Defeitos encontrados', `${D.kpis.defeitos_detectados}/${D.kpis.defeitos_total}`,
+      `${D.kpis.checagens} checagens, ${D.kpis.checagens_falha} acusando`, true),
+  kpi('Volume carregado', mb(D.kpis.volume_bytes), `${D.kpis.tabelas} tabelas no ${D.modo_carga === 'local' ? 'modo local' : 'BigQuery'}`)
+].join('');
+
+document.getElementById('kpis-secundaria').innerHTML = [
+  kpi('Vendas brutas', brl(D.valores.bruto), `${num(D.kpis.vendas)} vendas capturadas`),
+  kpi('Taxas cobradas', brl(D.valores.taxa), `${(D.valores.bruto ? D.valores.taxa / D.valores.bruto * 100 : 0).toFixed(2).replace('.', ',')}% do bruto`),
+  kpi('Creditado no banco', brl(D.valores.creditos_banco), `saídas de ${brl(D.valores.debitos_banco)}`),
+  kpi('Divergência por lote', brl(D.valores.divergencia),
+      `${num(D.valores.lotes_divergentes)} lotes em que o banco não recebeu o que o adquirente disse`)
+].join('');
+
+document.getElementById('fluxo').innerHTML = D.fluxo.map(e => `
+  <div class="etapa">
+    <div class="n">ETAPA ${e.etapa}</div>
+    <div class="t">${e.titulo}</div>
+    <div class="v num">${num(e.valor)}</div>
+    <div class="d">${e.detalhe}</div>
+  </div>`).join('');
+
+const tabela = (id, cabecalho, linhas) => {
+  document.getElementById(id).innerHTML =
+    '<thead><tr>' + cabecalho.map(c => `<th class="${c.dir ? 'dir' : ''}">${c.titulo}</th>`).join('') +
+    '</tr></thead><tbody>' + linhas.map(l => '<tr>' + l.map((c, i) =>
+      `<td class="${cabecalho[i].dir ? 'dir' : ''}">${c}</td>`).join('') + '</tr>').join('') + '</tbody>';
+};
+
+tabela('tabela-carga', [{titulo: 'Tabela'}, {titulo: 'Registros', dir: 1}, {titulo: 'Tamanho', dir: 1}, {titulo: 'Partição'}],
+  D.carga.map(t => [`<span class="mono">${t.tabela}</span>`, num(t.registros), mb(t.bytes),
+    t.particao ? `<span class="mono">${t.particao}</span>` : '<span class="fraco">—</span>']));
+
+document.getElementById('dica-carga').textContent =
+  D.modo_carga === 'local'
+    ? `${D.projeto}.${D.dataset} · NDJSON validado contra o esquema, com os comandos bq load prontos`
+    : `${D.projeto}.${D.dataset} · carga executada no BigQuery`;
+
+tabela('tabela-checagens', [{titulo: 'Checagem'}, {titulo: 'O que verifica'}, {titulo: 'Achados', dir: 1}, {titulo: 'Status'}],
+  D.checks.map(c => [
+    `<b>${c.titulo}</b><div class="fraco mono">${c.id}</div>`,
+    c.descricao,
+    num(c.total),
+    c.status === 'ok' ? '<span class="selo">ok</span>' : '<span class="selo alerta">acusou</span>'
+  ]));
+document.getElementById('acao-checagens').textContent =
+  `${D.checks.filter(c => c.status === 'ok').length} de ${D.checks.length} sem achado`;
+
+tabela('tabela-defeitos', [{titulo: 'Defeito'}, {titulo: 'Chave'}, {titulo: 'Detalhe'}, {titulo: 'Pego por'}, {titulo: 'Status'}],
+  D.defeitos.map(d => [
+    `<span class="mono">${d.tipo}</span>`,
+    `<span class="mono">${d.chave}</span>`,
+    d.detalhe,
+    d.checagens && d.checagens.length ? d.checagens.map(c => `<span class="selo neutro">${c}</span>`).join(' ') : '<span class="fraco">—</span>',
+    d.detectado ? '<span class="selo">encontrado</span>' : '<span class="selo alerta">passou</span>'
+  ]));
+document.getElementById('acao-defeitos').textContent =
+  `${D.kpis.defeitos_detectados} de ${D.kpis.defeitos_total} encontrados`;
+
+tabela('tabela-layouts', [{titulo: 'Layout'}, {titulo: 'O que traz'}, {titulo: 'Arquivos', dir: 1}, {titulo: 'Linhas', dir: 1}, {titulo: 'Rejeições', dir: 1}],
+  D.layouts.map(l => [`<b>${l.nome}</b>`, l.descricao, num(l.arquivos), num(l.linhas), num(l.rejeicoes)]));
+
+tabela('tabela-rejeicoes', [{titulo: 'Arquivo'}, {titulo: 'Linha', dir: 1}, {titulo: 'Motivo'}],
+  D.rejeicoes.length
+    ? D.rejeicoes.map(r => [`<span class="mono">${r.arquivo}</span>`, num(r.linha), r.motivo])
+    : [['<span class="fraco">nenhuma linha rejeitada</span>', '', '']]);
+
+document.getElementById('rodape').innerHTML =
+  `<b>Como isso roda:</b> <span class="mono">python src/gerar_arquivos.py</span> escreve os arquivos nos layouts, ` +
+  `<span class="mono">python src/ingerir.py</span> lê cada layout e grava o esquema canônico, ` +
+  `<span class="mono">python src/checar_qualidade.py</span> roda as regras e ` +
+  `<span class="mono">python src/carregar_bigquery.py</span> valida e prepara a carga. ` +
+  `Os números desta página vêm da execução com a base sintética (seed 20261230): vendas, taxas, liquidações e saldos são inventados por script, ` +
+  `nos formatos reais da Rede, da Cielo e do CNAB 240. Os 15 defeitos foram plantados de propósito para mostrar que a ingestão os encontra; ` +
+  `rodando com <span class="mono">--sem-defeitos</span>, as 13 checagens passam sem achado. ` +
+  `Nada aqui é dado de cliente real.`;
+
+if (typeof Chart !== 'undefined') {
+  Chart.defaults.font.family = '"Segoe UI",-apple-system,Roboto,Helvetica,Arial,sans-serif';
+  Chart.defaults.font.size = 11;
+  Chart.defaults.color = '#344054';
+
+  new Chart(document.getElementById('grafico-layouts'), {
+    type: 'bar',
+    data: {
+      labels: D.layouts.map(l => l.nome),
+      datasets: [
+        {label: 'Linhas lidas', data: D.layouts.map(l => l.linhas), backgroundColor: cor.marca, borderRadius: 4}
+      ]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: {display: false},
+        tooltip: {callbacks: {afterLabel: (ctx) => {
+          const l = D.layouts[ctx.dataIndex];
+          return `${num(l.arquivos)} arquivos, ${num(l.rejeicoes)} linhas rejeitadas`;
+        }}}
+      },
+      scales: {
+        x: {beginAtZero: true, grid: {color: '#eef1f6'}, ticks: {precision: 0}},
+        y: {grid: {display: false}}
+      }
+    }
+  });
+
+  new Chart(document.getElementById('grafico-modalidades'), {
+    type: 'bar',
+    data: {
+      labels: D.modalidades.map(m => m.modalidade.replace('cartao_', '')),
+      datasets: [{label: 'Vendas', data: D.modalidades.map(m => m.vendas), backgroundColor: cor.azul, borderRadius: 4}]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: {display: false},
+        tooltip: {callbacks: {afterLabel: (ctx) => brl(D.modalidades[ctx.dataIndex].liquido) + ' líquido'}}
+      },
+      scales: {
+        x: {grid: {display: false}},
+        y: {beginAtZero: true, grid: {color: '#eef1f6'}, ticks: {precision: 0}}
+      }
+    }
+  });
+
+  new Chart(document.getElementById('grafico-adquirentes'), {
+    type: 'bar',
+    data: {
+      labels: D.adquirentes.map(a => a.adquirente),
+      datasets: [
+        {label: 'Líquido', data: D.adquirentes.map(a => a.liquido), backgroundColor: cor.verde, borderRadius: 3, stack: 's'},
+        {label: 'Taxa', data: D.adquirentes.map(a => a.taxa), backgroundColor: cor.ambar, borderRadius: 3, stack: 's'}
+      ]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: {position: 'bottom', labels: {boxWidth: 10, boxHeight: 10}},
+        tooltip: {callbacks: {label: (ctx) => ctx.dataset.label + ': ' + brl(ctx.parsed.x)}}
+      },
+      scales: {
+        x: {beginAtZero: true, stacked: true, grid: {color: '#eef1f6'},
+            ticks: {callback: (v) => 'R$ ' + (v / 1000).toFixed(0) + 'k'}},
+        y: {stacked: true, grid: {display: false}}
+      }
+    }
+  });
+}
+</script>
+</body>
+</html>

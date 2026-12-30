@@ -1,0 +1,24 @@
+name: Testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Rodar os testes do pipeline
+        run: python -m unittest discover -s tests -v
+      - name: Gerar, ingerir e checar de novo
+        run: |
+          python src/gerar_arquivos.py
+          python src/ingerir.py
+          python src/checar_qualidade.py
+          python src/carregar_bigquery.py
