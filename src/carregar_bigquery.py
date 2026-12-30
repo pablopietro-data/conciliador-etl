@@ -130,7 +130,8 @@ def carga_local(base: Path, esquema: dict, projeto: str, dataset: str) -> dict:
     return relatorio
 
 
-def carga_bigquery(base: Path, esquema: dict, projeto: str, dataset: str) -> dict:
+def carga_bigquery(base: Path, esquema: dict, projeto: str, dataset: str,
+                   credencial: str | None = None) -> dict:
     try:
         from google.cloud import bigquery
     except ImportError:
@@ -138,7 +139,8 @@ def carga_bigquery(base: Path, esquema: dict, projeto: str, dataset: str) -> dic
             "google-cloud-bigquery não está instalado. Rode `pip install google-cloud-bigquery` "
             "e autentique com `gcloud auth application-default login`, ou use --destino local.")
 
-    cliente = bigquery.Client(project=projeto)
+    cliente = (bigquery.Client.from_service_account_json(credencial, project=projeto)
+               if credencial else bigquery.Client(project=projeto))
     destino = f"{projeto}.{dataset}"
     try:
         cliente.get_dataset(destino)
@@ -171,6 +173,7 @@ def main():
     parser.add_argument("--base", default=str(RAIZ / "out"))
     parser.add_argument("--projeto", default="conciliador-etl")
     parser.add_argument("--dataset", default=None)
+    parser.add_argument("--credencial", help="caminho da chave JSON da conta de serviço")
     args = parser.parse_args()
 
     esquema = ler_esquema()
@@ -179,7 +182,7 @@ def main():
     if args.destino == "local":
         relatorio = carga_local(base, esquema, args.projeto, dataset)
     else:
-        relatorio = carga_bigquery(base, esquema, args.projeto, dataset)
+        relatorio = carga_bigquery(base, esquema, args.projeto, dataset, args.credencial)
 
     (base / "relatorios").mkdir(parents=True, exist_ok=True)
     (base / "relatorios" / "carga.json").write_text(
