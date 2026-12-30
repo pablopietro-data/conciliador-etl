@@ -1,5 +1,5 @@
 {
-  "modo": "local",
+  "modo": "bigquery",
   "projeto": "conciliador-etl",
   "dataset": "conciliador_etl",
   "tabelas": {
@@ -58,5 +58,29 @@
     }
   },
   "total_registros": 3708,
-  "total_bytes": 1798020
+  "total_bytes": 1798020,
+  "carga_real": {
+    "executada_em": "2026-12-30",
+    "conferida_em": "2026-12-30T15:22:00-03:00",
+    "projeto": "conciliador-etl",
+    "dataset": "conciliador_etl",
+    "localidade": "US",
+    "expiracao_dias": 60,
+    "autenticacao": "conta Google do projeto, pelo Cloud Shell",
+    "tabelas": 5,
+    "views": 5,
+    "registros_conferidos": {
+      "vendas": 804,
+      "liquidacoes": 1087,
+      "taxas": 744,
+      "arquivos": 1068,
+      "rejeicoes": 5
+    },
+    "vw_venda_com_liquidacao": {
+      "conciliado": 532,
+      "nao_caiu_no_banco": 2,
+      "valor_divergente": 2,
+      "sem_liquidacao": 1
+    }
+  }
 }

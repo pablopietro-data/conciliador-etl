@@ -143,6 +143,7 @@ def montar_dados(base: Path) -> dict:
         "modo_carga": carga.get("modo", "local"),
         "projeto": carga.get("projeto", ""),
         "dataset": carga.get("dataset", ""),
+        "carga_real": carga.get("carga_real") or {},
         "valores": {
             "bruto": float(bruto), "taxa": float(taxa), "liquido": float(liquido),
             "creditos_banco": float(creditos_banco), "debitos_banco": float(debitos_banco),

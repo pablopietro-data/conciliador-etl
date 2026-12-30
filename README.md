@@ -149,15 +149,30 @@ O modo local grava o NDJSON exatamente no formato que o `bq load` recebe, mais
 `sql/ddl_bigquery.sql` e as views que o Conciliador lê estão em
 `sql/views_conciliador.sql`.
 
-**Estado da carga real:** o pipeline gera, valida e prepara a carga, mas a
-execução no BigQuery ainda não rodou neste repositório, porque falta a
-credencial da conta Google do projeto. O modo local é o que sustenta os números
-desta página.
+**Estado da carga real:** a carga rodou no projeto `conciliador-etl`, dataset
+`conciliador_etl` (região `US`, expiração de 60 dias), em 30/12/2026, com a
+conta Google do projeto autenticada no Cloud Shell. Conferido no console logo
+depois: 5 tabelas e 5 views no dataset, com as mesmas contagens do modo local
+(vendas 804, liquidações 1.087, taxas 744, arquivos 1.068, rejeições 5). A
+`vw_venda_com_liquidacao` apurou 532 lotes conciliados, 2 que não caíram no
+banco, 2 com valor divergente e 1 sem liquidação.
+
+Para repetir a carga do zero, na conta do projeto:
+
+```bash
+python src/carregar_bigquery.py --destino bigquery --projeto <projeto> --dataset conciliador_etl
+bq query --use_legacy_sql=false < sql/views_conciliador.sql
+python src/verificar_bigquery.py --projeto <projeto>
+```
+
+Sem `--credencial`, os dois scripts usam a autenticação que já está no ambiente
+(application default credentials, como no Cloud Shell). Com `--credencial`, usam
+a chave JSON de uma conta de serviço.
 
 ## O que ainda falta
 
-- Rodar a carga no BigQuery com a conta do projeto e conferir as views do
-  Conciliador contra o motor local.
+- Carga incremental: hoje toda execução é carga completa com `WRITE_TRUNCATE`,
+  o que serve para o volume sintético e não para histórico grande.
 - EEVC e EESA da Rede, para a Rede entrar também no crédito e no saldo em aberto.
 - Getnet no extrato eletrônico, para o ETL cobrir os três adquirentes que o
   Conciliador já conhece.

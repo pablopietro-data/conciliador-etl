@@ -263,10 +263,16 @@ tabela('tabela-carga', [{titulo: 'Tabela'}, {titulo: 'Registros', dir: 1}, {titu
   D.carga.map(t => [`<span class="mono">${t.tabela}</span>`, num(t.registros), mb(t.bytes),
     t.particao ? `<span class="mono">${t.particao}</span>` : '<span class="fraco">—</span>']));
 
+const cr = D.carga_real || {};
+const dataBR = (iso) => iso ? iso.slice(0, 10).split('-').reverse().join('/') : '';
+const vl = cr.vw_venda_com_liquidacao;
+const pendentes = vl ? (vl.nao_caiu_no_banco + vl.valor_divergente + vl.sem_liquidacao) : 0;
 document.getElementById('dica-carga').textContent =
   D.modo_carga === 'local'
     ? `${D.projeto}.${D.dataset} · NDJSON validado contra o esquema, com os comandos bq load prontos`
-    : `${D.projeto}.${D.dataset} · carga executada no BigQuery`;
+    : `${D.projeto}.${D.dataset} · ${num(cr.tabelas || D.kpis.tabelas)} tabelas e ${num(cr.views || 0)} views no BigQuery, ` +
+      `carga executada em ${dataBR(cr.executada_em)} e conferida no console com as mesmas contagens do modo local` +
+      (vl ? `; a vw_venda_com_liquidacao apurou ${num(vl.conciliado)} lotes conciliados e ${num(pendentes)} pendentes` : '');
 
 tabela('tabela-checagens', [{titulo: 'Checagem'}, {titulo: 'O que verifica'}, {titulo: 'Achados', dir: 1}, {titulo: 'Status'}],
   D.checks.map(c => [
